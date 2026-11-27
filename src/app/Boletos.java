@@ -3,6 +3,7 @@ package app;
 import exceptions.AsientoOcupadoException;
 import model.*;
 import service.GestorVentas;
+import service.Reportes;
 import util.Validador;
 
 import java.util.Scanner;
@@ -14,6 +15,11 @@ public class Boletos {
     public static void vender(Scanner sc, GestorVentas g) {
         System.out.print("Código de viaje: ");
         String cod = sc.nextLine().trim();
+        Viaje viaje = g.buscarViaje(cod);
+        if (viaje == null) {
+            System.out.println("Viaje no encontrado.");
+            return;
+        }
         System.out.print("DNI: ");
         String dni = sc.nextLine().trim();
         if (!Validador.validarDni(dni)) {
@@ -32,17 +38,44 @@ public class Boletos {
         }
         System.out.print("Teléfono: ");
         String telefono = sc.nextLine().trim();
-        int fila = Validador.leerEntero(sc, "Fila: ");
-        int col = Validador.leerEntero(sc, "Columna: ");
+
+        // el mapa se muestra antes de elegir y el asiento se valida al momento (reintenta hasta acertar)
+        System.out.println(viaje.mapaAsientos());
+        int[] asiento = pedirAsiento(sc, viaje.getBus());
         Maleta[] maletas = pedirMaletas(sc, g, cod);
         int medio = elegirMedioPago(sc);
 
         try {
             Cliente cliente = new Cliente(dni, nombre, apellido, correo, telefono);
-            Boleto b = g.venderBoleto(cod, cliente, fila, col, MEDIOS_DE_PAGO[medio - 1], maletas);
-            System.out.println("\n" + b);
+            Boleto b = g.venderBoleto(cod, cliente, asiento[0], asiento[1], MEDIOS_DE_PAGO[medio - 1], maletas);
+            System.out.println("\n" + Reportes.boleta(b));
         } catch (AsientoOcupadoException | IllegalArgumentException | IllegalStateException e) {
             System.out.println("No se pudo vender: " + e.getMessage());
+        }
+    }
+
+    // lee el asiento como código del mapa (ej. F2C3) y valida formato, rango y libertad en el momento
+    private static int[] pedirAsiento(Scanner sc, Bus bus) {
+        while (true) {
+            System.out.print("Asiento (ej. F2C3): ");
+            String s = sc.nextLine().trim().toUpperCase();
+            if (!s.matches("F\\d{1,3}C\\d{1,3}")) {
+                System.out.println("Formato inválido. Use el código del mapa (ej. F2C3).");
+                continue;
+            }
+            int fila = Integer.parseInt(s.substring(1, s.indexOf('C')));
+            int col = Integer.parseInt(s.substring(s.indexOf('C') + 1));
+            if (!bus.existe(fila, col)) {
+                System.out.println("Asiento fuera del bus (filas 1-" + bus.getFilas()
+                        + ", columnas 1-" + bus.getColumnas() + ").");
+                continue;
+            }
+            if (!bus.asientoLibre(fila, col)) {
+                System.out.println("El asiento " + s + " está ocupado. Intente de nuevo.");
+                continue;
+            }
+            System.out.println("Asiento " + s + " confirmado (libre).");
+            return new int[]{fila, col};
         }
     }
 
@@ -79,13 +112,19 @@ public class Boletos {
 
     public static void anular(Scanner sc, GestorVentas g) {
         System.out.print("Código de boleto: ");
-        boolean ok = g.anularBoleto(sc.nextLine().trim());
-        System.out.println(ok ? "Boleto anulado." : "Boleto no encontrado o ya anulado.");
+        Boleto b = g.anularBoleto(sc.nextLine().trim());
+        if (b == null) System.out.println("Boleto no encontrado o ya anulado.");
+        else System.out.println("Boleto " + b.getCodigo() + " anulado · asiento F"
+                + b.getFila() + "C" + b.getColumna() + " liberado.");
     }
 
     public static void reprogramar(Scanner sc, GestorVentas g) {
         System.out.print("Código de boleto: ");
         String codBol = sc.nextLine().trim();
+        if (g.buscarBoletoActivo(codBol) == null) {
+            System.out.println("Boleto no encontrado o ya anulado.");
+            return;
+        }
         System.out.print("Código del nuevo viaje: ");
         String codViaje = sc.nextLine().trim();
 
@@ -94,13 +133,14 @@ public class Boletos {
             System.out.println("Viaje no encontrado.");
             return;
         }
-        System.out.println(nuevoViaje.getBus().mostrarMapaAsientos());
-        int nuevaFila = Validador.leerEntero(sc, "Nueva fila: ");
-        int nuevaCol = Validador.leerEntero(sc, "Nueva columna: ");
+        // mapa del viaje destino antes de elegir; el asiento se valida al momento
+        System.out.println(nuevoViaje.mapaAsientos());
+        int[] asiento = pedirAsiento(sc, nuevoViaje.getBus());
 
         try {
-            Boleto b = g.reprogramarBoleto(codBol, codViaje, nuevaFila, nuevaCol);
-            System.out.println("\nBoleto reprogramado:\n" + b);
+            Boleto b = g.reprogramarBoleto(codBol, codViaje, asiento[0], asiento[1]);
+            System.out.println("\nBoleto reprogramado al asiento F" + asiento[0] + "C" + asiento[1] + ":\n"
+                    + Reportes.boleta(b));
         } catch (AsientoOcupadoException | IllegalArgumentException | IllegalStateException e) {
             System.out.println("No se pudo reprogramar: " + e.getMessage());
         }

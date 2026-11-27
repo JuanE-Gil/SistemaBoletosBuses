@@ -33,6 +33,6 @@ public class Consultas {
         System.out.print("Código de viaje: ");
         Viaje viaje = g.buscarViaje(sc.nextLine().trim());
         if (viaje == null) System.out.println("Viaje no encontrado.");
-        else System.out.println(viaje.getBus().mostrarMapaAsientos());
+        else System.out.println(viaje.mapaAsientos());
     }
 }

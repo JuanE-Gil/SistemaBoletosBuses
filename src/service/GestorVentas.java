@@ -156,17 +156,19 @@ public class GestorVentas {
         return boleto;
     }
 
-    public boolean anularBoleto(String codigo) {
+    // devuelve el boleto anulado (para informar el asiento liberado) o null si no existe/ya estaba anulado
+    public Boleto anularBoleto(String codigo) {
         Boleto boleto = buscarBoletoActivo(codigo);
-        if (boleto == null) return false;
+        if (boleto == null) return null;
         Bus bus = boleto.getViaje().getBus();
         bus.liberarAsiento(boleto.getFila(), boleto.getColumna());
         for (int i = 0; i < boleto.getMaletas().length; i++) bus.descargarMaleta();
         boleto.setActivo(false);
-        return true;
+        return boleto;
     }
 
-    private Boleto buscarBoletoActivo(String codigo) {
+    // búsqueda pública: permite a la capa app validar el boleto antes de pedir los demás datos
+    public Boleto buscarBoletoActivo(String codigo) {
         for (int i = 0; i < cantidadBoletos; i++)
             if (boletos[i].getCodigo().equalsIgnoreCase(codigo) && boletos[i].isActivo())
                 return boletos[i];

@@ -31,6 +31,17 @@ public class Viaje {
         return fecha;
     }
 
+    public String getHora() {
+        return hora;
+    }
+
+    // mapa con contexto del viaje (el render en sí vive en Bus)
+    public String mapaAsientos() {
+        return "--- MAPA DE ASIENTOS · " + codigo + " · Bus " + bus.getPlaca()
+                + " (" + bus.getFilas() + " filas x " + bus.getColumnas() + " columnas) ---\n"
+                + bus.mostrarMapaAsientos();
+    }
+
     @Override
     public String toString() {
         return codigo + " | " + ruta + " | " + fecha + " " + hora

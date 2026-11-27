@@ -65,17 +65,32 @@ public class Bus {
         return libres;
     }
 
+    // mapa compartido por Consultas, venta y reprogramación: etiquetas F#/C#, leyenda y libres
     public String mostrarMapaAsientos() {
         StringBuilder sb = new StringBuilder();
+        sb.append("      ");
         for (int j = 0; j < asientos[0].length; j++)
-            sb.append(" C").append(j + 1).append(" ");
+            sb.append(j == asientos[0].length - 1 ? "C" + (j + 1) : String.format("%-6s", "C" + (j + 1)));
         sb.append("\n");
         for (int i = 0; i < asientos.length; i++) {
-            sb.append("Fila ").append(i + 1).append(" ");
-            for (int j = 0; j < asientos[i].length; j++)
-                sb.append(asientos[i][j].estaLibre() ? "[ ]" : "[X]");
+            sb.append(String.format("%-6s", "F" + (i + 1)));
+            for (int j = 0; j < asientos[i].length; j++) {
+                String celda = asientos[i][j].estaLibre() ? "[ ]" : "[X]";
+                sb.append(j == asientos[i].length - 1 ? celda : String.format("%-6s", celda));
+            }
             sb.append("\n");
         }
+        sb.append("Leyenda: [ ] libre   [X] ocupado     Libres: ")
+          .append(contarAsientosLibres()).append(" de ")
+          .append(asientos.length * asientos[0].length);
         return sb.toString();
+    }
+
+    public int getFilas() {
+        return asientos.length;
+    }
+
+    public int getColumnas() {
+        return asientos[0].length;
     }
 }
