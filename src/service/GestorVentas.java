@@ -87,6 +87,14 @@ public class GestorVentas {
     public Boleto venderBoleto(String codViaje, Cliente cliente, int fila, int columna, String medioPago,
                                Maleta[] maletas)
             throws AsientoOcupadoException {
+        return venderBoleto(codViaje, cliente, fila, columna, medioPago, maletas,
+                LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+    }
+
+    // sobrecarga con fecha de venta explícita (la usa la carga de datos de prueba)
+    public Boleto venderBoleto(String codViaje, Cliente cliente, int fila, int columna, String medioPago,
+                               Maleta[] maletas, String fechaVenta)
+            throws AsientoOcupadoException {
         Viaje viaje = buscarViaje(codViaje);
         if (viaje == null) {
             throw new IllegalArgumentException("El viaje no existe.");
@@ -115,7 +123,6 @@ public class GestorVentas {
 
         double monto = viaje.getRuta().getTarifa();
         for (Maleta m : maletas) monto += m.getSobrepeso();
-        String fechaVenta = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         Pago pago = new Pago(monto, medioPago, fechaVenta);
 
         bus.ocuparAsiento(fila, columna);
