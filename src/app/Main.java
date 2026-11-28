@@ -54,9 +54,9 @@ public class Main {
         System.out.println(linea('='));
         String[] opciones = {"Consultas", "Boletos", "Registro", "Reportes"};
         for (int i = 0; i < opciones.length; i++)
-            System.out.println(centrar((i + 1) + ". " + opciones[i]));
+            System.out.println(opcion(i + 1, opciones[i]));
         System.out.println(linea('-'));
-        System.out.println(centrar("0. Salir"));
+        System.out.println(opcion(0, "Salir"));
         System.out.println(linea('='));
     }
 
@@ -67,9 +67,9 @@ public class Main {
         System.out.println(centrar(titulo));
         System.out.println(linea('='));
         for (int i = 0; i < opciones.length; i++)
-            System.out.println(centrar((i + 1) + ". " + opciones[i]));
+            System.out.println(opcion(i + 1, opciones[i]));
         System.out.println(linea('-'));
-        System.out.println(centrar("0. Volver"));
+        System.out.println(opcion(0, "Volver"));
         System.out.println(linea('='));
         int op = Validador.leerEntero(sc, "Opción: ");
         limpiar(); // la opción elegida parte de pantalla limpia
@@ -80,15 +80,23 @@ public class Main {
         return String.valueOf(c).repeat(ANCHO_MENU);
     }
 
+    // número a la izquierda, etiqueta en la misma columna para todas las opciones
+    private static String opcion(int numero, String texto) {
+        return String.format("%-9s%s", numero + ".", texto);
+    }
+
     private static String centrar(String texto) {
         int pad = Math.max(0, (ANCHO_MENU - texto.length()) / 2);
         return " ".repeat(pad) + texto;
     }
 
-    // ANSI: borra la consola y lleva el cursor al inicio (en pipes solo deja los códigos, el texto sigue intacto)
+    // cls de Windows: espera a que termine para que el menú no se dibuje antes de borrar
     private static void limpiar() {
-        System.out.print("\033[H\033[2J");
-        System.out.flush();
+        try {
+            new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+        } catch (Exception ignored) {
+            // sin consola (pipes) no hay nada que limpiar
+        }
     }
 
     private static void submenuConsultas(Scanner sc, GestorVentas g) {
