@@ -18,13 +18,13 @@ public class GestorVentas {
 
     public void agregarBus(String placa, int filas, int columnas) {
         if (placa == null || placa.trim().isEmpty()) {
-            throw new IllegalArgumentException("La placa no puede estar vacía.");
+            throw new IllegalArgumentException("La placa no puede estar vac��a.");
         }
         if (buscarBus(placa) != null) {
             throw new IllegalArgumentException("La placa ya existe.");
         }
         if (cantidadBuses >= buses.length) {
-            throw new IllegalStateException("Máximo de buses alcanzado (" + buses.length + ").");
+            throw new IllegalStateException("Mǭximo de buses alcanzado (" + buses.length + ").");
         }
         // crear primero: si el constructor rechaza las dimensiones, el contador no avanza
         Bus bus = new Bus(placa, filas, columnas);
@@ -39,14 +39,14 @@ public class GestorVentas {
 
     public Viaje agregarViaje(String codigo, Ruta ruta, String placa, String fecha, String hora) {
         if (buscarViaje(codigo) != null) {
-            throw new IllegalArgumentException("El código de viaje ya existe.");
+            throw new IllegalArgumentException("El c��digo de viaje ya existe.");
         }
         Bus plantilla = buscarBus(placa);
         if (plantilla == null) {
-            throw new IllegalArgumentException("El bus no está registrado.");
+            throw new IllegalArgumentException("El bus no estǭ registrado.");
         }
         if (cantidadViajes >= viajes.length) {
-            throw new IllegalStateException("Máximo de viajes alcanzado (" + viajes.length + ").");
+            throw new IllegalStateException("Mǭximo de viajes alcanzado (" + viajes.length + ").");
         }
         // copia(): cada viaje tiene su propio estado de asientos y equipaje
         Viaje viaje = new Viaje(codigo, ruta, plantilla.copia(), fecha, hora);
@@ -54,7 +54,7 @@ public class GestorVentas {
         return viaje;
     }
 
-    // ---- búsqueda de viajes (sobrecarga de parámetros) ----
+    // ---- bǧsqueda de viajes (sobrecarga de parǭmetros) ----
 
     public Viaje buscarViaje(String codigo) {
         for (int i = 0; i < cantidadViajes; i++)
@@ -91,7 +91,7 @@ public class GestorVentas {
                 LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
     }
 
-    // sobrecarga con fecha de venta explícita (la usa la carga de datos de prueba)
+    // sobrecarga con fecha de venta expl��cita (la usa la carga de datos de prueba)
     public Boleto venderBoleto(String codViaje, Cliente cliente, int fila, int columna, String medioPago,
                                Maleta[] maletas, String fechaVenta)
             throws AsientoOcupadoException {
@@ -104,14 +104,14 @@ public class GestorVentas {
             throw new IllegalArgumentException("Asiento fuera de rango.");
         }
         if (!bus.asientoLibre(fila, columna)) {
-            throw new AsientoOcupadoException("El asiento ya está ocupado.");
+            throw new AsientoOcupadoException("El asiento ya estǭ ocupado.");
         }
-        if (maletas.length < 1 || maletas.length > 2) {
-            throw new IllegalArgumentException("Máximo 2 maletas por boleto.");
+        if (maletas.length > 2) {
+            throw new IllegalArgumentException("Mǭximo 2 maletas por boleto.");
         }
         for (Maleta m : maletas) {
             if (m.getPeso() <= 0) {
-                throw new IllegalArgumentException("Peso de maleta inválido.");
+                throw new IllegalArgumentException("Peso de maleta invǭlido.");
             }
         }
         if (bus.maletasDisponibles() < maletas.length) {
@@ -148,7 +148,7 @@ public class GestorVentas {
             throw new IllegalArgumentException("Asiento fuera de rango.");
         }
         if (!busNuevo.asientoLibre(nuevaFila, nuevaColumna)) {
-            throw new AsientoOcupadoException("El asiento ya está ocupado.");
+            throw new AsientoOcupadoException("El asiento ya estǭ ocupado.");
         }
         Bus busViejo = boleto.getViaje().getBus();
         // si es el mismo bus el equipaje no cambia de cupo (neto 0): solo validar destinos distintos
@@ -174,7 +174,7 @@ public class GestorVentas {
         return boleto;
     }
 
-    // búsqueda pública: permite a la capa app validar el boleto antes de pedir los demás datos
+    // bǧsqueda pǧblica: permite a la capa app validar el boleto antes de pedir los demǭs datos
     public Boleto buscarBoletoActivo(String codigo) {
         for (int i = 0; i < cantidadBoletos; i++)
             if (boletos[i].getCodigo().equalsIgnoreCase(codigo) && boletos[i].isActivo())
@@ -194,3 +194,4 @@ public class GestorVentas {
         return java.util.Arrays.copyOf(boletos, cantidadBoletos);
     }
 }
+

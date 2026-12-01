@@ -8,12 +8,12 @@ import util.Validador;
 
 import java.util.Scanner;
 
-// flujos del submenú Boletos
+// flujos del submenǧ Boletos
 public class Boletos {
     private static final String[] MEDIOS_DE_PAGO = {"EFECTIVO", "TARJETA", "YAPE"};
 
     public static void vender(Scanner sc, GestorVentas g) {
-        System.out.print("Código de viaje: ");
+        System.out.print("C��digo de viaje: ");
         String cod = sc.nextLine().trim();
         Viaje viaje = g.buscarViaje(cod);
         if (viaje == null) {
@@ -23,7 +23,7 @@ public class Boletos {
         System.out.print("DNI: ");
         String dni = sc.nextLine().trim();
         if (!Validador.validarDni(dni)) {
-            System.out.println("DNI inválido (8 dígitos).");
+            System.out.println("DNI invǭlido (8 d��gitos).");
             return;
         }
         System.out.print("Nombre: ");
@@ -33,10 +33,10 @@ public class Boletos {
         System.out.print("Correo: ");
         String correo = sc.nextLine().trim();
         if (!Validador.validarCorreo(correo)) {
-            System.out.println("Correo inválido.");
+            System.out.println("Correo invǭlido.");
             return;
         }
-        System.out.print("Teléfono: ");
+        System.out.print("TelǸfono: ");
         String telefono = sc.nextLine().trim();
 
         // el mapa se muestra antes de elegir y el asiento se valida al momento (reintenta hasta acertar)
@@ -54,13 +54,13 @@ public class Boletos {
         }
     }
 
-    // lee el asiento como código del mapa (ej. F2C3) y valida formato, rango y libertad en el momento
+    // lee el asiento como c��digo del mapa (ej. F2C3) y valida formato, rango y libertad en el momento
     private static int[] pedirAsiento(Scanner sc, Bus bus) {
         while (true) {
             System.out.print("Asiento (ej. F2C3): ");
             String s = sc.nextLine().trim().toUpperCase();
             if (!s.matches("F\\d{1,3}C\\d{1,3}")) {
-                System.out.println("Formato inválido. Use el código del mapa (ej. F2C3).");
+                System.out.println("Formato invǭlido. Use el c��digo del mapa (ej. F2C3).");
                 continue;
             }
             int fila = Integer.parseInt(s.substring(1, s.indexOf('C')));
@@ -71,7 +71,7 @@ public class Boletos {
                 continue;
             }
             if (!bus.asientoLibre(fila, col)) {
-                System.out.println("El asiento " + s + " está ocupado. Intente de nuevo.");
+                System.out.println("El asiento " + s + " estǭ ocupado. Intente de nuevo.");
                 continue;
             }
             System.out.println("Asiento " + s + " confirmado (libre).");
@@ -80,11 +80,15 @@ public class Boletos {
     }
 
     private static Maleta[] pedirMaletas(Scanner sc, GestorVentas g, String codViaje) {
+        System.out.print("¿Tiene maletas? (sí/no): ");
+        String tiene = sc.nextLine().trim();
+        if (!tiene.equalsIgnoreCase("sí") && !tiene.equalsIgnoreCase("si")) return new Maleta[0];
+
         double peso1 = leerPeso(sc, "Peso de la maleta 1 (kg): ");
         Maleta m1 = new Maleta(peso1);
         System.out.println("Maleta 1: " + m1);
 
-        // solo califica para maleta adicional si está dentro del límite y hay cupo para 2 en el bus
+        // solo califica para maleta adicional si estǭ dentro del l��mite y hay cupo para 2 en el bus
         if (peso1 > Maleta.LIMITE_KG) return new Maleta[]{m1};
 
         Viaje viaje = g.buscarViaje(codViaje);
@@ -92,9 +96,9 @@ public class Boletos {
             System.out.println("Sin disponibilidad para maleta adicional.");
             return new Maleta[]{m1};
         }
-        System.out.print("¿Desea agregar una maleta adicional? (sí/no): ");
+        System.out.print("��Desea agregar una maleta adicional? (s��/no): ");
         String resp = sc.nextLine().trim();
-        if (!resp.equalsIgnoreCase("sí") && !resp.equalsIgnoreCase("si")) return new Maleta[]{m1};
+        if (!resp.equalsIgnoreCase("s��") && !resp.equalsIgnoreCase("si")) return new Maleta[]{m1};
 
         double peso2 = leerPeso(sc, "Peso de la maleta 2 (kg): ");
         Maleta m2 = new Maleta(peso2);
@@ -106,26 +110,26 @@ public class Boletos {
         while (true) {
             double peso = Validador.leerDecimal(sc, mensaje);
             if (Validador.validarPeso(peso)) return peso;
-            System.out.println("Peso inválido (debe ser mayor a 0).");
+            System.out.println("Peso invǭlido (debe ser mayor a 0).");
         }
     }
 
     public static void anular(Scanner sc, GestorVentas g) {
-        System.out.print("Código de boleto: ");
+        System.out.print("C��digo de boleto: ");
         Boleto b = g.anularBoleto(sc.nextLine().trim());
         if (b == null) System.out.println("Boleto no encontrado o ya anulado.");
-        else System.out.println("Boleto " + b.getCodigo() + " anulado · asiento F"
+        else System.out.println("Boleto " + b.getCodigo() + " anulado �� asiento F"
                 + b.getFila() + "C" + b.getColumna() + " liberado.");
     }
 
     public static void reprogramar(Scanner sc, GestorVentas g) {
-        System.out.print("Código de boleto: ");
+        System.out.print("C��digo de boleto: ");
         String codBol = sc.nextLine().trim();
         if (g.buscarBoletoActivo(codBol) == null) {
             System.out.println("Boleto no encontrado o ya anulado.");
             return;
         }
-        System.out.print("Código del nuevo viaje: ");
+        System.out.print("C��digo del nuevo viaje: ");
         String codViaje = sc.nextLine().trim();
 
         Viaje nuevoViaje = g.buscarViaje(codViaje);
@@ -156,3 +160,4 @@ public class Boletos {
         return op;
     }
 }
+
