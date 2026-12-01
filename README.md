@@ -479,40 +479,7 @@ El monto es la tarifa más los sobrepesos: con una maleta de 30 kg, `S/ 80 + S/ 
 
 ---
 
-## 11. Verificación (baterías ejecutadas)
-
-Compilación limpia con `javac --release 21` y pruebas por script (entradas piped a `app.Main`):
-
-1. **Fuzz de entradas inválidas** — menú, DNI, correo, pesos, coordenadas: todo rechazado con reintento, sin excepciones.
-2. **Invariantes de estado** — doble anulación, reprogramar boleto anulado/inexistente/mismo asiento.
-3. **Cupo de 20 maletas** — 10 boletos × 2 maletas: venta rechazada al llenar; reprogramación a bus lleno rechazada; mismo bus con cupo lleno permitido (neto 0).
-4. **Registro de flota** — alta correcta; rechazos: placa duplicada (`ABC-123` y `abc-123`), placa vacía, dimensiones `0/41/7/-3`; flota llena (20 → 21.º rechazado).
-5. **Registrar viaje** — alta correcta por placa; rechazos: código duplicado, código/origen vacíos, tarifa `0/-5/Infinity`, fecha inexistente, hora inválida, **placa no registrada** (y flujo de recuperación: registrar la placa y reintentar).
-6. **Capacidad de viajes** — 18 altas seguidas (total 20) y rechazo del 21.º.
-7. **Reporte por fecha** — 3 fechas, anulación (fila desaparece), reprogramación (fila migra de fecha), totales cuadrados con `total` y `porRuta`.
-8. **Regresión de equipaje** — sobrepeso fraccional (25.5 kg → S/ 2.5) y extremos (30 kg → S/ 25 → boleto S/ 105).
-9. **Menú por categorías** — navegación completa por los 4 submenús (consultas, boletos, reportes) con `0. Volver`, opciones inválidas y no numéricas reintentadas.
-10. **Aislamiento de estado** — dos viajes con la **misma placa**: vendido un asiento en el primero, el mapa del segundo queda **libre** (prueba de `copia()`).
-11. **Refactor `app/`** — tras extraer `Consultas`/`Boletos`/`Registro` de `Main` (377 → 152 líneas), las baterías 4, 5, 9 y 10 se re-ejecutaron con **los mismos guiones**: salida idéntica, sin excepciones (cero cambio de comportamiento).
-12. **Mejora visual** — mapa con cabecera/etiquetas `F1C1`/leyenda en Consultas, venta y reprogramación; entrada `F2C3` con reintentos (formato malo, fuera de rango, ocupado); validación temprana de viaje/boleto inexistente; boleta formateada; reportes con cabeceras y singular/plural; aislamiento `copia()` y venta con 2 maletas (8/8 OK).
-13. **Menú y limpieza** — menú principal + 4 submenús con etiquetas alineadas, `cls` tras cada selección, opción no numérica reintentada; navegación completa sin excepciones.
-14. **Datos de prueba** — arranque con 5 buses, 6 viajes y 9 boletos (`S/ 845.0`); reportes cuadrados; anular un precargado descuenta del total; registro de viaje nuevo `V007` y rechazo de duplicado.
-15. **Maleta opcional** — venta sin equipaje (`Equipaje : sin equipaje`, total = tarifa), con 1 y con 2 maletas; anulación de boleto sin maletas sin excepción (5/5 OK).
-
----
-
-## 12. Flujo de desarrollo (git)
-
-- `master`: estado estable del proyecto.
-- Ramas `feature/…` (casos de uso) y `refactor/…` (refactors) para cada cambio; se fusionan a `master` con **fast-forward** tras pasar las pruebas.
-- Commits en español, descriptivos del caso de uso.
-- Historial: `13bb3a0` refactor base → `6e79cd1` reportes → `13099fd` equipaje → `c34b907` fixes de pruebas → `e29a0c2` registrar viaje + reporte por fecha → `2226747` guía → `b7c8699` submenús + flota → `7f15f09` guía de flota (fusionado a `master`) → `4d3f385` modulariza `Main` en `app/Consultas|Boletos|Registro` → `6762900` guía modular → `6dd5819` batería de regresión → `a2a3eb9` atributos → `fb57a2e` `.gitignore` → `6743001` informe → `README.md` → `83163bb` PDFs del prototipo + README por secciones → `d9bf026` mejora visual (mapa `F1C1`, asiento `F2C3`, boleta en `Reportes`) → `2637d26`/`29eb0ca` menú con etiquetas alineadas y `cls` + datos de prueba → `dcc6fb3` maleta opcional.
-  - *Historial reescrito con `git filter-repo` para eliminar `TALLER PROGRAMACION.md` por completo (también de los commits antiguos); los hashes previos a `13099fd` no cambiaron.*
-  - Los últimos cinco commits llegaron a `master` desde `feature/mejora-visual` (fast-forward).
-
----
-
-## 13. Límites de diseño conocidos
+## 11. Límites de diseño conocidos
 
 1. **Solapamiento:** la flota impide placas inconsistentes, pero **no se valida** que el mismo bus tenga dos viajes en la misma fecha/hora.
 2. **Pago:** no se recalcula al reprogramar; se conserva el monto original.
@@ -520,7 +487,7 @@ Compilación limpia con `javac --release 21` y pruebas por script (entradas pipe
 
 ---
 
-## 14. Preguntas de práctica para la sustentación
+## 12. Preguntas de práctica para la sustentación
 
 1. ¿Por qué se separó el código en paquetes? Para que cada clase tenga una sola responsabilidad: `app` conversa con el usuario, `service` aplica las reglas, `model` guarda los datos, `util` valida y `exceptions` avisa errores propios.
 2. ¿Para qué sirven los contadores `cantidadBuses`, `cantidadViajes` y `cantidadBoletos`? Un arreglo tiene tamaño fijo y no sabe cuántas posiciones están usadas. El contador indica cuántos elementos hay y cuál es la siguiente posición libre.
@@ -535,7 +502,7 @@ Compilación limpia con `javac --release 21` y pruebas por script (entradas pipe
 
 ---
 
-## 15. Glosario
+## 13. Glosario
 
 | Término | Significado |
 |---|---|
