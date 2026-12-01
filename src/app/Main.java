@@ -186,22 +186,17 @@ public class Main {
 
     private static void cargarDatosDemo(GestorVentas g) {
         // --- FLOTA Y RUTAS ---
-        // Flota base existente (placa, filas, columnas)
-        g.agregarBus("ABC-123", 5, 4);
-        g.agregarBus("XYZ-789", 5, 4);
-        g.agregarBus("LP-101", 6, 4);
-
-        // Flota adicional para pruebas de capacidad y nuevas rutas
+        // Flota base (placa, filas, columnas)
+        g.agregarBus("ABC-123", 5, 4); // Capacidad: 20 asientos
+        g.agregarBus("XYZ-789", 5, 4); // Capacidad: 20 asientos
+        g.agregarBus("LP-101", 6, 4); // Capacidad: 24 asientos
         g.agregarBus("MNO-456", 5, 4); // Capacidad: 20 asientos
         g.agregarBus("PQR-888", 4, 4); // Capacidad: 16 asientos
 
         // --- VIAJES ---
-        // Viajes base existentes
         g.agregarViaje("V001", new Ruta("Lima", "Arequipa", 80), "ABC-123", "15/11/2026", "20:00");
         g.agregarViaje("V002", new Ruta("Lima", "Trujillo", 60), "XYZ-789", "16/11/2026", "22:30");
         g.agregarViaje("V003", new Ruta("Lima", "Cusco", 120), "LP-101", "20/11/2026", "08:15");
-
-        // Nuevos viajes programados (IDs únicos y fechas futuras posteriores a la actual)
         g.agregarViaje("V004", new Ruta("Lima", "Piura", 95), "MNO-456", "05/12/2026", "19:30");
         g.agregarViaje("V005", new Ruta("Lima", "Huancayo", 50), "PQR-888", "08/12/2026", "07:00");
         g.agregarViaje("V006", new Ruta("Arequipa", "Cusco", 70), "ABC-123", "12/12/2026", "21:15");
