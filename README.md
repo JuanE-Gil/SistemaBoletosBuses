@@ -26,7 +26,7 @@ Versión ampliada del prototipo: consola en Java 21 que separa el código en cin
 | Anular y reprogramar | Liberar asiento y equipaje, o mover el boleto a otro viaje conservando el pago |
 | Reportes | Total de ventas, por ruta y por fecha del viaje |
 
-Los datos viven **solo en memoria**: al iniciar se cargan los buses `ABC-123` y `XYZ-789` y dos viajes demo (`V001` Lima–Arequipa y `V002` Lima–Trujillo); al salir no se guarda nada. Cada ejecución arranca de cero.
+Los datos viven **solo en memoria**: al iniciar, `cargarDatosDemo` precarga 5 buses (`ABC-123`, `XYZ-789`, `LP-101`, `MNO-456`, `PQR-888`), 6 viajes (`V001`–`V006`) y **9 boletos ya vendidos** (básicos, con sobrepeso y con 2 maletas; total `S/ 845.0`), de modo que consultas y reportes nacen con datos; al salir no se guarda nada. Cada ejecución arranca de cero.
 
 Los pasos siguen el orden natural de una terminal: primero la flota, luego los viajes, después las ventas y los cambios, y al final los reportes.
 
@@ -126,7 +126,8 @@ Un bus por viaje: matriz de asientos + contador de maletas.
 | `maletasDisponibles()` | `MAX_MALETAS − maletasCargadas` |
 | `cargarMaleta() / descargarMaleta()` | Incrementa/decrementa el contador de equipaje |
 | `contarAsientosLibres()` | Libres totales (se muestra en cada viaje) |
-| `mostrarMapaAsientos()` | Plano `[ ]` libre / `[X]` ocupado |
+| `mostrarMapaAsientos()` | Plano compartido por Consultas, venta y reprogramación: cabecera `C1…Cn`, etiquetas de fila `F1…Fn`, `[ ]` libre / `[X]` ocupado, leyenda y total de libres |
+| `getFilas() / getColumnas()` | Dimensiones del bus (para cabeceras y mensajes de rango) |
 
 ### 4.3 `model.Asiento`
 Butaca individual.
@@ -148,7 +149,8 @@ Salida programada. `toString` → `V001 | Lima - Arequipa (S/ 80.0) | 15/11/2026
 | Método | Función |
 |---|---|
 | `Viaje(codigo, ruta, bus, fecha, hora)` | Crea el viaje (fecha `dd/MM/yyyy`, hora `HH:mm`) |
-| `getCodigo() / getRuta() / getBus() / getFecha()` | Accesores (el código busca sin distinguir mayúsculas) |
+| `getCodigo() / getRuta() / getBus() / getFecha() / getHora()` | Accesores (el código busca sin distinguir mayúsculas) |
+| `mapaAsientos()` | Cabecera `--- MAPA DE ASIENTOS · V001 · Bus ABC-123 (5 filas x 4 columnas) ---` + el plano de `Bus` (una sola función de render para los tres flujos) |
 
 ### 4.5 `model.Cliente`
 **Atributos:** `dni` · `nombre` · `apellido` · `correo` · `telefono` (String)
@@ -178,7 +180,7 @@ Salida programada. `toString` → `V001 | Lima - Arequipa (S/ 80.0) | 15/11/2026
 | `toString()` | `S/ 105.0 (EFECTIVO) 18/11/2026` |
 
 ### 4.8 `model.Boleto`
-Emisión de un pasaje. Se muestra completo al vender/reprogramar; `[ANULADO]` al final si está anulado.
+Emisión de un pasaje. Su impresión vive en `Reportes.boleta()` (formato con `=`); el `toString()` queda como ficha técnica y **no cambió**. El título lleva `[ANULADO]` si está anulado.
 
 **Atributos:** `codigo` · `cliente` · `pago` · `maletas` (`final`) · `viaje` · `fila` · `columna` (los tres últimos mutables por reprogramación) · `activo` (boolean, `true` por defecto)
 
@@ -205,9 +207,11 @@ Arreglos fijos con su contador de llenado.
 | `buscarViaje(código)` | **Sobrecarga 1:** exacto por código, sin distinguir mayúsculas; `null` si no existe |
 | `buscarViaje(origen, destino)` | **Sobrecarga 2:** por ruta completa, sin fecha |
 | `buscarViaje(origen, destino, fecha)` | **Sobrecarga 3:** añade fecha exacta; base de las otras dos |
-| `venderBoleto(codViaje, cliente, fila, col, medioPago, maletas)` | Valida: viaje existe → asiento en rango → asiento libre → 1–2 maletas → pesos > 0 → cupo de equipaje → capacidad de boletos. Después: calcula monto (tarifa + sobrepesos), crea `Pago` con la fecha de hoy, **ocupa el asiento**, carga las maletas y emite el código `B0001`, `B0002`… (nunca se reutilizan) |
+| `venderBoleto(codViaje, cliente, fila, col, medioPago, maletas)` | Valida: viaje existe → asiento en rango → asiento libre → **0–2 maletas** → pesos > 0 → cupo de equipaje → capacidad de boletos. Después: calcula monto (tarifa + sobrepesos), crea `Pago` con la fecha de hoy, **ocupa el asiento**, carga las maletas y emite el código `B0001`, `B0002`… (nunca se reutilizan) |
+| `venderBoleto(..., fechaVenta)` | **Sobrecarga** con fecha de venta explícita (`dd/MM/yyyy`): la usa `cargarDatosDemo` para precargar boletos con fecha distinta a la de hoy; la otra delega aquí con `LocalDate.now()` |
 | `reprogramarBoleto(codBoleto, codNuevoViaje, fila, col)` | Valida: boleto activo → viaje destino existe → asiento destino libre → cupo de equipaje **solo si el bus es distinto** (si es el mismo bus, el equipaje no cambia: neto 0). Transfiere asiento y maletas entre buses y actualiza el boleto |
-| `anularBoleto(código)` | Solo boletos activos: libera el asiento, descarga las maletas y marca `activo = false` |
+| `anularBoleto(código)` | Solo boletos activos: libera el asiento, descarga las maletas y marca `activo = false`; **devuelve el `Boleto`** (`null` si no existe o ya estaba anulado) para que la app informe el asiento liberado |
+| `buscarBoletoActivo(código)` | **Público**: busca por código (sin distinguir mayúsculas) entre los activos; lo usa la capa `app` para validar el boleto **antes** de pedir los demás datos |
 | `listarViajes()` | Texto con todos los viajes |
 | `getBoletos()` | **Copia** del arreglo de boletos (los reportes no pueden alterar el estado) |
 
@@ -216,9 +220,10 @@ Todos trabajan sobre una copia y **solo cuentan boletos activos**.
 
 | Método | Función |
 |---|---|
-| `total(Boleto[])` | Boletos vendidos + total recaudado (cierre de caja) |
-| `porRuta(Boleto[])` | Agrupa por `origen - destino`: cantidad y monto |
-| `porFecha(Boleto[])` | Agrupa por **fecha del viaje**: cantidad y monto |
+| `boleta(Boleto)` | Ficha impresa del boleto (título `=== BOLETO B0001 ===`, pasajero, contacto, viaje, salida, asiento `F2C3`, equipaje, total); la usan la venta y la reprogramación |
+| `total(Boleto[])` | `=== REPORTE DE VENTAS (TOTAL) ===` + boletos vendidos + total recaudado (cierre de caja) |
+| `porRuta(Boleto[])` | `=== VENTAS POR RUTA ===` + filas alineadas `origen - destino  N boletos  S/ X` (singular/plural correcto) |
+| `porFecha(Boleto[])` | `=== VENTAS POR FECHA ===` + filas por **fecha del viaje**: cantidad y monto |
 
 ### 5.3 `util.Validador`
 | Método | Función |
@@ -242,10 +247,11 @@ Todos trabajan sobre una copia y **solo cuentan boletos activos**.
 | Método | Función |
 |---|---|
 | `main(args)` | Crea `GestorVentas`, carga datos demo y corre el bucle del menú principal (4 categorías) |
-| `mostrarMenu()` | Imprime las 4 categorías: Consultas, Boletos, Registro, Reportes |
-| `submenu(sc, título, opciones...)` | Helper: imprime `--- TÍTULO ---`, numera las opciones (`1…n`), añade `0. Volver` y devuelve la opción leída |
+| `mostrarMenu()` | Imprime las 4 categorías con borde `=`, título centrado y etiquetas alineadas (`1.       Consultas`) |
+| `submenu(sc, título, opciones...)` | Helper compartido de los 5 menús: mismo formato centrado (ancho 40, ASCII puro) con `0. Volver` al pie; devuelve la opción leída y **borra la consola (`cls`)** antes de salir, para que cada acción parta de pantalla limpia |
+| `limpiar()` | Ejecuta `cmd /c cls` y **espera** a que termine (si no, el menú se dibujaría antes de borrar) |
 | `submenuConsultas / submenuBoletos / submenuRegistro / submenuReportes(sc, g)` | Usan el helper y despachan en un `switch` a la clase de la categoría; **vuelven a mostrarse** hasta que se pide `0. Volver` |
-| `cargarDatosDemo(g)` | Registra los buses `ABC-123` y `XYZ-789` en la flota y crea `V001` (Lima–Arequipa) y `V002` (Lima–Trujillo) referenciándolos |
+| `cargarDatosDemo(g)` | Precarga la flota (5 buses), los viajes `V001`–`V006` y **9 boletos de prueba** con fecha de venta explícita (básicos, con sobrepeso y con 2 maletas) para nacer con datos en memoria |
 
 ### 6.2 `app.Consultas` — flujos del submenú Consultas
 | Método | Función |
@@ -258,11 +264,12 @@ Todos trabajan sobre una copia y **solo cuentan boletos activos**.
 
 | Método | Función |
 |---|---|
-| `vender(sc, g)` | Boletos→1: pide viaje, cliente (DNI/correo validados), asiento, maletas y pago; captura las 3 excepciones posibles |
-| `pedirMaletas(sc, g, cod)` | Pide maleta 1; ofrece la adicional **solo si** pesa ≤ 25 kg y el bus tiene cupo para 2 |
+| `vender(sc, g)` | Boletos→1: valida el viaje **al instante**, pide cliente (DNI/correo validados), **imprime el mapa** y pide el asiento como código `F2C3` con validación inmediata, luego equipaje y pago; emite la boleta con `Reportes.boleta()` |
+| `pedirAsiento(sc, bus)` | Bucle `Asiento (ej. F2C3): ` — valida formato `F<entero>C<entero>`, rango del bus y libertad **en el momento**, con reintento hasta acertar; confirma `Asiento F2C3 confirmado (libre).` |
+| `pedirMaletas(sc, g, cod)` | Pregunta `¿Tiene maletas? (sí/no)`: si dice no, va **sin equipaje**; si dice sí, pide la 1.ª y ofrece la adicional **solo si** pesa ≤ 25 kg y el bus tiene cupo para 2 |
 | `leerPeso(sc, mensaje)` | Pide peso validando con `validarPeso` (reintenta) |
-| `anular(sc, g)` | Boletos→2 |
-| `reprogramar(sc, g)` | Boletos→3: muestra el plano del viaje destino antes de pedir el asiento; captura excepciones |
+| `anular(sc, g)` | Boletos→2: informa `Boleto B0001 anulado · asiento F2C3 liberado.` |
+| `reprogramar(sc, g)` | Boletos→3: valida boleto y viaje destino **al instante**, imprime el mapa del destino y pide `F2C3` con validación inmediata; captura excepciones |
 | `elegirMedioPago(sc)` | 1. EFECTIVO · 2. TARJETA · 3. YAPE (reintenta fuera de rango) |
 
 ### 6.4 `app.Registro` — flujos del submenú Registro
@@ -273,18 +280,38 @@ Todos trabajan sobre una copia y **solo cuentan boletos activos**.
 
 ### 6.5 Menú principal y submenús
 
-Menú principal (consola) — **4 categorías con submenús propios**; en cada submenú, `0. Volver` regresa al principal:
+Menú principal (consola) — **4 categorías con submenús propios**; título centrado, etiquetas alineadas y `cls` tras cada selección:
 
 ```
-=== SISTEMA DE VENTA DE BOLETOS ===
-1. Consultas   →  1. Ver viajes · 2. Buscar viajes (origen/destino) · 3. Ver mapa de asientos · 0. Volver
-2. Boletos     →  1. Vender boleto · 2. Anular boleto · 3. Reprogramar boleto · 0. Volver
-3. Registro    →  1. Registrar bus · 2. Registrar viaje · 0. Volver
-4. Reportes    →  1. Reporte de ventas · 2. Reporte por ruta · 3. Reporte por fecha · 0. Volver
-0. Salir
+========================================
+      SISTEMA DE VENTA DE BOLETOS
+========================================
+1.       Consultas
+2.       Boletos
+3.       Registro
+4.       Reportes
+----------------------------------------
+0.       Salir
+========================================
+Opción: _
 ```
 
-Una opción fuera de rango o no numérica muestra un mensaje y vuelve a pedir. El método auxiliar `submenu(...)` imprime el título, numera las opciones y añade `0. Volver`. Cada submenú se vuelve a mostrar tras cada acción (`do-while`), hasta que se pide `0. Volver`.
+Cada submenú usa el mismo formato (ancho 40):
+
+```
+========================================
+               BOLETOS
+========================================
+1.       Vender boleto
+2.       Anular boleto
+3.       Reprogramar boleto
+----------------------------------------
+0.       Volver
+========================================
+Opción: _
+```
+
+Una opción fuera de rango o no numérica muestra un mensaje y vuelve a pedir. El helper `submenu(...)` dibuja el bloque con `centrar()`/`linea()` (ASCII puro, sin caracteres especiales) y devuelve la opción leída; **al elegir una opción se limpia la consola** para que la acción quede visible sin el historial anterior. Cada submenú se vuelve a mostrar tras cada acción (`do-while`), hasta que se pide `0. Volver`.
 
 ---
 
@@ -299,34 +326,35 @@ Lista todos los viajes con tarifa, fecha/hora y asientos libres. Sin entradas.
 3. Muestra resultados o `No se encontraron viajes.`
 
 ### 7.3 Consultas → Ver mapa de asientos (3)
-Pide el código del viaje y muestra el plano: `[ ]` libre, `[X]` ocupado.
+Pide el código del viaje y muestra el plano con cabecera y contexto: cabecera de columnas `C1…Cn`, etiquetas de fila `F1…Fn`, `[ ]` libre, `[X]` ocupado, leyenda y `Libres: 19 de 20`. El mismo render se imprime en la venta y en la reprogramación (una sola función de render compartida).
 
 ### 7.4 Boletos → Vender boleto (1) — flujo completo
-1. **Código de viaje** → debe existir.
+1. **Código de viaje** → se valida **al instante** (`Viaje no encontrado.` sin pedir el DNI).
 2. **DNI** → 8 dígitos (rechaza antes de seguir).
 3. **Nombre, apellido** → libres.
 4. **Correo** → `validarCorreo` (rechaza antes de seguir).
 5. **Teléfono** → libre.
-6. **Fila y columna** → leídos como enteros; se validan contra el bus (rango y que esté libre).
-7. **Maletas** (ver §7.10): peso 1 siempre; adicional solo si califica.
-8. **Medio de pago** → 1/2/3.
-9. `GestorVentas.venderBoleto` valida todo de nuevo y emite el boleto; los errores se muestran como `No se pudo vender: …` sin caer el programa.
+6. **Mapa** → se imprime el plano del viaje (`Viaje.mapaAsientos()`) antes de elegir.
+7. **Asiento** → un solo campo `Asiento (ej. F2C3): ` con el código del mapa; formato, rango y libertad se validan **en el momento** y repite hasta acertar (`Asiento F2C3 confirmado (libre).`).
+8. **Maletas** (ver §7.10): opcionales; adicional solo si califica.
+9. **Medio de pago** → 1/2/3.
+10. `GestorVentas.venderBoleto` valida todo de nuevo y emite la boleta con `Reportes.boleta()`; los errores se muestran como `No se pudo vender: …` sin caer el programa.
 
 ### 7.5 Boletos → Anular boleto (2)
-Pide el código; si existe y está activo: libera asiento + maletas. `Boleto no encontrado o ya anulado.` en caso contrario (doble anulación rechazada).
+Pide el código; si existe y está activo: libera asiento + maletas y responde `Boleto B0001 anulado · asiento F2C3 liberado.` (el `Boleto` devuelto por `GestorVentas` permite informar el asiento). `Boleto no encontrado o ya anulado.` en caso contrario (doble anulación rechazada).
 
 ### 7.6 Boletos → Reprogramar boleto (3)
-1. Código del boleto (debe estar activo) y código del viaje destino (debe existir).
-2. Muestra el plano del viaje destino y pide nueva fila/columna.
+1. Código del boleto (si no está activo: aviso inmediato) y código del viaje destino (si no existe: `Viaje no encontrado.` al instante).
+2. Muestra el mapa del viaje destino y pide el asiento como código `F2C3` con validación inmediata (formato, rango, libertad).
 3. Valida asiento libre y cupo de equipaje del bus destino (solo si el bus cambia).
-4. Transfiere asiento y maletas; el **pago se conserva** tal cual.
+4. Transfiere asiento y maletas; el **pago se conserva** tal cual; imprime la boleta reprogramada con `Reportes.boleta()`.
 
 ### 7.7 Reportes (1, 2, 3)
 | Submenú Reportes | Salida |
 |---|---|
-| 1 · Total | `Boletos vendidos: N \| Total recaudado: S/ X` |
-| 2 · Por ruta | `Lima - Arequipa: 2 boletos \| S/ 160.0` |
-| 3 · Por fecha | `15/11/2026: 1 boletos \| S/ 80.0` (agrupa por **fecha del viaje**) |
+| 1 · Total | `=== REPORTE DE VENTAS (TOTAL) ===` + `Boletos vendidos: N` + `Total recaudado: S/ X` |
+| 2 · Por ruta | `=== VENTAS POR RUTA ===` + filas alineadas `Lima - Arequipa      2 boletos  S/ 160.0` |
+| 3 · Por fecha | `=== VENTAS POR FECHA ===` + filas `15/11/2026           1 boleto  S/ 80.0` (agrupa por **fecha del viaje**) |
 
 Los tres ignoran boletos anulados.
 
@@ -349,12 +377,16 @@ Los tres ignoran boletos anulados.
 
 ### 7.10 Venta con equipaje — detalle (Boletos → 1)
 ```
-Peso maleta 1 → siempre
-  ├─ > 25 kg  → SIN maleta adicional (sobrepeso se cobra igual)
-  └─ ≤ 25 kg  → ¿adicionar? (sí/no)
-       ├─ el bus debe tener cupo para 2  → si no: "Sin disponibilidad para maleta adicional."
-       └─ peso 2 → se cobra su sobrepeso si lo tiene
+¿Tiene maletas? (sí/no)
+  ├─ no  → sin equipaje: 0 maletas, el total es solo la tarifa
+  └─ sí  → peso maleta 1 (siempre)
+       ├─ > 25 kg  → SIN maleta adicional (sobrepeso se cobra igual)
+       └─ ≤ 25 kg  → ¿adicionar? (sí/no)
+            ├─ el bus debe tener cupo para 2  → si no: "Sin disponibilidad para maleta adicional."
+            └─ peso 2 → se cobra su sobrepeso si lo tiene
 ```
+
+La venta **sin maleta es válida** (`venderBoleto` acepta 0–2): la boleta muestra `Equipaje : sin equipaje` y el monto es la tarifa pura.
 
 ---
 
@@ -368,32 +400,38 @@ Ejemplo: menú `2` (Boletos) → `1` (Vender boleto):
 | DNI | `71234567` |
 | Nombre y apellido | Ana Torres |
 | Correo y teléfono | `ana@mail.com` · `987654321` |
-| Asiento | Fila 2, columna 3 |
-| Maleta 1 | 30 kg (no se ofrece adicional) |
+| Asiento | `F2C3` (con el mapa a la vista) |
+| ¿Tiene maletas? | sí → 30 kg (no se ofrece adicional) |
 | Medio de pago | 1 · EFECTIVO |
 
-Resultado — se emite el boleto `B0001`:
+Resultado — se emite el boleto `B0010` (los nueve primeros vienen precargados en `cargarDatosDemo`):
 
 ```
-Cliente: Torres, Ana | 71234567 | ana@mail.com | 987654321
-Viaje:   V001 | Lima - Arequipa (S/ 80.0) | 15/11/2026 20:00 | Libres: 19
-Asiento: fila 2, columna 3
-Maleta:  30.0 kg (sobrepeso: S/ 25.0)
-Pago:    S/ 105.0 (EFECTIVO) 18/11/2026
+=========== BOLETO B0010 ===========
+Pasajero : Torres, Ana   (DNI 71234567)
+Contacto : ana@mail.com  ·  987654321
+Viaje    : V001  ·  Lima - Arequipa (S/ 80.0)
+Salida   : 15/11/2026  20:00
+Asiento  : F2C3  (fila 2, columna 3)
+Equipaje : 1 maleta 30.0 kg  (sobrepeso: S/ 25.0)
+Total    : S/ 105.0  ·  EFECTIVO  ·  01/12/2026
+====================================
 ```
 
-Después, en Consultas → Ver mapa de asientos con `V001` (bus de 5 filas × 4 columnas):
+Antes de pedir el asiento se imprime el mapa del viaje (bus de 5 filas × 4 columnas; `F1C1` está ocupado por el precargado `B0001`):
 
 ```
-        C1  C2  C3  C4
-Fila 1  [ ] [ ] [ ] [ ]
-Fila 2  [ ] [ ] [X] [ ]
-Fila 3  [ ] [ ] [ ] [ ]
-Fila 4  [ ] [ ] [ ] [ ]
-Fila 5  [ ] [ ] [ ] [ ]
+--- MAPA DE ASIENTOS · V001 · Bus ABC-123 (5 filas x 4 columnas) ---
+      C1    C2    C3    C4
+F1    [X]   [ ]   [ ]   [ ]
+F2    [ ]   [ ]   [ ]   [ ]
+F3    [ ]   [ ]   [ ]   [ ]
+F4    [ ]   [ ]   [ ]   [ ]
+F5    [ ]   [ ]   [ ]   [ ]
+Leyenda: [ ] libre   [X] ocupado     Libres: 19 de 20
 ```
 
-Si se intenta vender otra vez la fila 2, columna 3, el sistema responde con el error de asiento ocupado y no crea ningún boleto. En Reportes → Reporte de ventas aparecería `Boletos vendidos: 1 | Total recaudado: S/ 105.0`.
+Si se intenta vender otra vez `F2C3`, el sistema responde **al momento** `El asiento F2C3 está ocupado. Intente de nuevo.` y repite el pedido sin crear ningún boleto. En Reportes → Reporte de ventas (los 9 precargados + este): `Boletos vendidos: 10` y `Total recaudado: S/ 950.0`.
 
 El monto es la tarifa más los sobrepesos: con una maleta de 30 kg, `S/ 80 + S/ 25 = S/ 105`.
 
@@ -407,8 +445,8 @@ El monto es la tarifa más los sobrepesos: con una maleta de 30 kg, `S/ 80 + S/ 
 | Opción de menú fuera de rango o no numérica | Mensaje y reintento en cada submenú |
 | DNI con letras o longitud incorrecta | `validarDni`: exactamente 8 dígitos |
 | Correo sin formato válido | `validarCorreo` rechaza antes de seguir |
-| Código de viaje que no existe | `buscarViaje` devuelve `null` y se avisa |
-| Fila o columna fuera del bus | `existe(fila, columna)` antes de acceder a la matriz |
+| Código de viaje que no existe | Se valida **al primer paso** de venta/reprogramación (`Viaje no encontrado.`) sin pedir los demás datos |
+| Asiento mal escrito, fuera del bus u ocupado | `pedirAsiento` valida formato `F2C3`, rango y libertad **en el momento**, con reintento; `existe(fila, columna)` protege el acceso a la matriz |
 | Vender el mismo asiento dos veces | `asientoLibre` y `AsientoOcupadoException` |
 | Más de 2 maletas por boleto o 20 por bus | Cupo verificado en `venderBoleto` y en `reprogramarBoleto` |
 | Peso `0`, negativo o `Infinity` | `validarPeso`: finito y mayor que 0 |
@@ -426,10 +464,10 @@ El monto es la tarifa más los sobrepesos: con una maleta de 30 kg, `S/ 80 + S/ 
 
 | Tema | Regla |
 |---|---|
-| **Equipaje** | Límite **25 kg por maleta**; excedente cobra **S/ 5 por kg** |
+| **Equipaje** | **Opcional**: la venta puede ir sin maletas (0–2 por boleto); límite **25 kg por maleta** y excedente cobra **S/ 5 por kg** |
 | **Maleta adicional** | Solo si la primera pesa **≤ 25 kg** y el bus tiene **cupo para 2** («según la disponibilidad») |
 | **Cupo de equipaje** | Máx. **2 maletas por boleto** y **20 maletas por bus** (`Bus.MAX_MALETAS`) |
-| **Asientos** | Matriz 1-based; venta y reprogramación verifican rango y libertad; anulación libera |
+| **Asientos** | Matriz 1-based; el usuario escribe el código del mapa `F2C3` y formato, rango y libertad se validan **al instante**; anulación libera |
 | **Reprogramación** | Conserva el pago; el chequeo de cupo solo aplica si el bus cambia (mismo bus = neto 0) |
 | **Anulación** | Solo boletos activos; libera asiento y equipaje; marca `[ANULADO]` |
 | **Códigos** | Viaje: el dado en el alta (único). Boleto: `B0001`, `B0002`… correlativo, **nunca reutilizado** |
@@ -456,6 +494,10 @@ Compilación limpia con `javac --release 21` y pruebas por script (entradas pipe
 9. **Menú por categorías** — navegación completa por los 4 submenús (consultas, boletos, reportes) con `0. Volver`, opciones inválidas y no numéricas reintentadas.
 10. **Aislamiento de estado** — dos viajes con la **misma placa**: vendido un asiento en el primero, el mapa del segundo queda **libre** (prueba de `copia()`).
 11. **Refactor `app/`** — tras extraer `Consultas`/`Boletos`/`Registro` de `Main` (377 → 152 líneas), las baterías 4, 5, 9 y 10 se re-ejecutaron con **los mismos guiones**: salida idéntica, sin excepciones (cero cambio de comportamiento).
+12. **Mejora visual** — mapa con cabecera/etiquetas `F1C1`/leyenda en Consultas, venta y reprogramación; entrada `F2C3` con reintentos (formato malo, fuera de rango, ocupado); validación temprana de viaje/boleto inexistente; boleta formateada; reportes con cabeceras y singular/plural; aislamiento `copia()` y venta con 2 maletas (8/8 OK).
+13. **Menú y limpieza** — menú principal + 4 submenús con etiquetas alineadas, `cls` tras cada selección, opción no numérica reintentada; navegación completa sin excepciones.
+14. **Datos de prueba** — arranque con 5 buses, 6 viajes y 9 boletos (`S/ 845.0`); reportes cuadrados; anular un precargado descuenta del total; registro de viaje nuevo `V007` y rechazo de duplicado.
+15. **Maleta opcional** — venta sin equipaje (`Equipaje : sin equipaje`, total = tarifa), con 1 y con 2 maletas; anulación de boleto sin maletas sin excepción (5/5 OK).
 
 ---
 
@@ -464,8 +506,9 @@ Compilación limpia con `javac --release 21` y pruebas por script (entradas pipe
 - `master`: estado estable del proyecto.
 - Ramas `feature/…` (casos de uso) y `refactor/…` (refactors) para cada cambio; se fusionan a `master` con **fast-forward** tras pasar las pruebas.
 - Commits en español, descriptivos del caso de uso.
-- Historial: `13bb3a0` refactor base → `6e79cd1` reportes → `13099fd` equipaje → `c34b907` fixes de pruebas → `e29a0c2` registrar viaje + reporte por fecha → `2226747` guía → `b7c8699` submenús + flota → `7f15f09` guía de flota (fusionado a `master`) → `4d3f385` modulariza `Main` en `app/Consultas|Boletos|Registro` → `6762900` guía modular → `6dd5819` batería de regresión → `a2a3eb9` atributos → `fb57a2e` `.gitignore` → `6743001` informe → `README.md`.
+- Historial: `13bb3a0` refactor base → `6e79cd1` reportes → `13099fd` equipaje → `c34b907` fixes de pruebas → `e29a0c2` registrar viaje + reporte por fecha → `2226747` guía → `b7c8699` submenús + flota → `7f15f09` guía de flota (fusionado a `master`) → `4d3f385` modulariza `Main` en `app/Consultas|Boletos|Registro` → `6762900` guía modular → `6dd5819` batería de regresión → `a2a3eb9` atributos → `fb57a2e` `.gitignore` → `6743001` informe → `README.md` → `83163bb` PDFs del prototipo + README por secciones → `d9bf026` mejora visual (mapa `F1C1`, asiento `F2C3`, boleta en `Reportes`) → `2637d26`/`29eb0ca` menú con etiquetas alineadas y `cls` + datos de prueba → `dcc6fb3` maleta opcional.
   - *Historial reescrito con `git filter-repo` para eliminar `TALLER PROGRAMACION.md` por completo (también de los commits antiguos); los hashes previos a `13099fd` no cambiaron.*
+  - Los últimos cinco commits llegaron a `master` desde `feature/mejora-visual` (fast-forward).
 
 ---
 
